@@ -532,7 +532,7 @@ pub fn buildShortFlagMap(
     comptime options_info: []const OptionInfo,
     comptime reverse: bool,
 ) std.StaticStringMap([]const u8) {
-    @setEvalBranchQuota(evalBranchQuota(struct_fields.len));
+    @setEvalBranchQuota(comptime evalBranchQuota(struct_fields.len));
     const kv_pairs = comptime _buildShortFlagMap(struct_fields, options_info);
     if (!reverse) {
         return std.StaticStringMap([]const u8).initComptime(kv_pairs);
@@ -620,7 +620,7 @@ pub fn buildOptionInfoMap(
     comptime option_fields: []const StructField,
     comptime options_info: []const OptionInfo,
 ) std.StaticStringMap(OptionInternalInfo) {
-    @setEvalBranchQuota(evalBranchQuota(option_fields.len));
+    @setEvalBranchQuota(comptime evalBranchQuota(option_fields.len));
     const options_parsed_info = parseOptionInfo(option_fields, options_info);
     var kv_pairs: [options_parsed_info.len]struct { []const u8, OptionInternalInfo } = undefined;
     for (0.., options_parsed_info) |i, opt| {
@@ -1175,6 +1175,8 @@ pub fn CliParser(comptime ctx: CliContext) type {
         }
 
         pub fn emitHelp(self: Self, writer: *RichWriter) !void {
+            // One comptime map lookup per option below.
+            @setEvalBranchQuota(comptime evalBranchQuota(structFields(OptionT).len));
             writer.richPrint("===== Usage =====", .Header2, .{});
             // Showing typical usage
             writer.richPrint(">>> {s}", .Field, .{self.builtin.cli_name.?});
@@ -1236,10 +1238,8 @@ pub fn CliParser(comptime ctx: CliContext) type {
                         writer.richPrint("    [default:{s}]", .Hint, .{default});
                     }
                     writer.write("\n");
-                    if (getOptionInfo(field.name, ctx.opts_info)) |opt| {
-                        if (opt.help) |help| {
-                            writer.print("    {s}\n", .{help});
-                        }
+                    if (opt_internal_info.help) |help| {
+                        writer.print("    {s}\n", .{help});
                     }
                 }
                 if (!ctx.show_builtin_help) return;
@@ -1658,4 +1658,103 @@ test "default subcommand in help" {
         pub const default = .build;
     };
     try std.testing.expectEqualStrings("(subcommand) run|build    [default:build]", getTypeName(Subcommands));
+}
+
+test "help of a parser with many documented options" {
+    const ManyOptions = struct {
+        o00x: u32 = 0,
+        o01x: u32 = 1,
+        o02x: u32 = 2,
+        o03x: u32 = 3,
+        o04x: u32 = 4,
+        o05x: u32 = 5,
+        o06x: u32 = 6,
+        o07x: u32 = 7,
+        o08x: u32 = 8,
+        o09x: u32 = 9,
+        o10x: u32 = 10,
+        o11x: u32 = 11,
+        o12x: u32 = 12,
+        o13x: u32 = 13,
+        o14x: u32 = 14,
+        o15x: u32 = 15,
+        o16x: u32 = 16,
+        o17x: u32 = 17,
+        o18x: u32 = 18,
+        o19x: u32 = 19,
+        o20x: u32 = 20,
+        o21x: u32 = 21,
+        o22x: u32 = 22,
+        o23x: u32 = 23,
+        o24x: u32 = 24,
+        o25x: u32 = 25,
+        o26x: u32 = 26,
+        o27x: u32 = 27,
+        o28x: u32 = 28,
+        o29x: u32 = 29,
+        o30x: u32 = 30,
+        o31x: u32 = 31,
+        o32x: u32 = 32,
+        o33x: u32 = 33,
+        o34x: u32 = 34,
+        o35x: u32 = 35,
+        o36x: u32 = 36,
+        o37x: u32 = 37,
+        o38x: u32 = 38,
+        o39x: u32 = 39,
+    };
+    const Parser = CliParser(.{
+        .opts = ManyOptions,
+        .opts_info = &.{
+        .{ .name = "o00x", .help = "help of option 0" },
+        .{ .name = "o01x", .help = "help of option 1" },
+        .{ .name = "o02x", .help = "help of option 2" },
+        .{ .name = "o03x", .help = "help of option 3" },
+        .{ .name = "o04x", .help = "help of option 4" },
+        .{ .name = "o05x", .help = "help of option 5" },
+        .{ .name = "o06x", .help = "help of option 6" },
+        .{ .name = "o07x", .help = "help of option 7" },
+        .{ .name = "o08x", .help = "help of option 8" },
+        .{ .name = "o09x", .help = "help of option 9" },
+        .{ .name = "o10x", .help = "help of option 10" },
+        .{ .name = "o11x", .help = "help of option 11" },
+        .{ .name = "o12x", .help = "help of option 12" },
+        .{ .name = "o13x", .help = "help of option 13" },
+        .{ .name = "o14x", .help = "help of option 14" },
+        .{ .name = "o15x", .help = "help of option 15" },
+        .{ .name = "o16x", .help = "help of option 16" },
+        .{ .name = "o17x", .help = "help of option 17" },
+        .{ .name = "o18x", .help = "help of option 18" },
+        .{ .name = "o19x", .help = "help of option 19" },
+        .{ .name = "o20x", .help = "help of option 20" },
+        .{ .name = "o21x", .help = "help of option 21" },
+        .{ .name = "o22x", .help = "help of option 22" },
+        .{ .name = "o23x", .help = "help of option 23" },
+        .{ .name = "o24x", .help = "help of option 24" },
+        .{ .name = "o25x", .help = "help of option 25" },
+        .{ .name = "o26x", .help = "help of option 26" },
+        .{ .name = "o27x", .help = "help of option 27" },
+        .{ .name = "o28x", .help = "help of option 28" },
+        .{ .name = "o29x", .help = "help of option 29" },
+        .{ .name = "o30x", .help = "help of option 30" },
+        .{ .name = "o31x", .help = "help of option 31" },
+        .{ .name = "o32x", .help = "help of option 32" },
+        .{ .name = "o33x", .help = "help of option 33" },
+        .{ .name = "o34x", .help = "help of option 34" },
+        .{ .name = "o35x", .help = "help of option 35" },
+        .{ .name = "o36x", .help = "help of option 36" },
+        .{ .name = "o37x", .help = "help of option 37" },
+        .{ .name = "o38x", .help = "help of option 38" },
+        .{ .name = "o39x", .help = "help of option 39" },
+        },
+    });
+    const prompt = "testcli --help";
+    var arguments = std.mem.splitSequence(u8, prompt, " ");
+    var params = try Parser.parse(&arguments, null);
+    params.builtin.cli_name = "testcli";
+    var out_buf: [16384]u8 = undefined;
+    var out = std.Io.Writer.fixed(&out_buf);
+    var rich: RichWriter = .{ .writer = &out };
+    try params.emitHelp(&rich);
+    try std.testing.expect(std.mem.indexOf(u8, out.buffered(), "help of option 39") != null);
 }
